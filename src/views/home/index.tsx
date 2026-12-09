@@ -326,7 +326,10 @@ const HomePageView = () => {
   return (
     <main className="min-h-dvh bg-[radial-gradient(120%_90%_at_50%_0%,#fcf8f2_0%,#f3ece2_56%,#ece2d6_100%)] text-[#1f2937]">
       <IntroOverlay />
-      <div className="mx-auto w-full max-w-3xl px-4 pt-8 pb-36 sm:px-6 sm:pt-10">
+      <div
+        inert={mustEnterTable}
+        className="mx-auto w-full max-w-3xl px-4 pt-8 pb-36 sm:px-6 sm:pt-10"
+      >
         <header className="mb-7 sm:mb-9">
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -786,7 +789,10 @@ const TableEntryModal = ({
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
   onAdmin: () => void;
 }) => (
-  <div className="fixed inset-0 z-50 grid place-items-center bg-[#2f2924]/45 p-4 backdrop-blur-sm">
+  <div
+    data-table-entry-modal
+    className="fixed inset-0 z-50 grid place-items-center bg-[#2f2924]/45 p-4 backdrop-blur-sm"
+  >
     <section
       role="dialog"
       aria-modal="true"
