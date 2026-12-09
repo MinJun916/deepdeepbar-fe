@@ -794,24 +794,57 @@ const TableEntryModal = ({
 
   useLayoutEffect(() => {
     const layer = viewportRef.current;
-    if (!layer) return;
+    const dialog = layer?.querySelector('section');
+    if (!layer || !dialog) return;
 
-    layer.querySelector('section')?.focus({ preventScroll: true });
+    dialog.focus({ preventScroll: true });
 
     const viewport = window.visualViewport;
     if (!viewport) return;
 
-    const syncViewport = () => {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let frame: number | undefined;
+    let movement: Animation | undefined;
+
+    const updateLayout = () => {
       layer.style.top = `${viewport.offsetTop}px`;
       layer.style.height = `${viewport.height}px`;
     };
 
-    syncViewport();
+    const syncViewport = () => {
+      if (frame !== undefined) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = undefined;
+        if (
+          layer.style.top === `${viewport.offsetTop}px` &&
+          layer.style.height === `${viewport.height}px`
+        ) {
+          return;
+        }
+
+        // 뷰포트가 다시 바뀌면 모달이 현재 보이는 위치에서 새 위치로 이어서 이동한다.
+        const previousTop = dialog.getBoundingClientRect().top;
+        movement?.cancel();
+        updateLayout();
+        if (reducedMotion.matches || viewport.scale !== 1) return;
+
+        const distance = previousTop - dialog.getBoundingClientRect().top;
+        if (Math.abs(distance) < 1) return;
+        movement = dialog.animate(
+          [{ transform: `translateY(${distance}px)` }, { transform: 'translateY(0)' }],
+          { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+        );
+      });
+    };
+
+    updateLayout();
     viewport.addEventListener('resize', syncViewport);
     viewport.addEventListener('scroll', syncViewport);
     return () => {
       viewport.removeEventListener('resize', syncViewport);
       viewport.removeEventListener('scroll', syncViewport);
+      if (frame !== undefined) window.cancelAnimationFrame(frame);
+      movement?.cancel();
     };
   }, []);
 
