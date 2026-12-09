@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import AdminEntryModal from '@/components/admin/AdminEntryModal';
 import Footer from '@/components/footer';
@@ -324,7 +324,7 @@ const HomePageView = () => {
   const mustEnterTable = Boolean(orderMode?.is_order_enabled && !session);
 
   return (
-    <main className="min-h-dvh bg-[radial-gradient(120%_90%_at_50%_0%,#fcf8f2_0%,#f3ece2_56%,#ece2d6_100%)] text-[#1f2937]">
+    <main className="relative min-h-dvh bg-[radial-gradient(120%_90%_at_50%_0%,#fcf8f2_0%,#f3ece2_56%,#ece2d6_100%)] text-[#1f2937]">
       <IntroOverlay />
       <div
         inert={mustEnterTable}
@@ -462,6 +462,7 @@ const HomePageView = () => {
       </div>
 
       <nav
+        inert={mustEnterTable}
         aria-label="메뉴판 빠른 메뉴"
         className="fixed inset-x-0 bottom-0 z-30 grid justify-items-center border-t border-[#e2d8cb] bg-[#faf6f0]/95 pt-3 pr-[max(1rem,env(safe-area-inset-right,0px))] pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))] backdrop-blur-xl"
       >
@@ -495,7 +496,7 @@ const HomePageView = () => {
           }}
         />
       ) : null}
-      <ScrollToTopButton />
+      {mustEnterTable ? null : <ScrollToTopButton />}
 
       {selectedMenu ? (
         <MenuDetailModal
@@ -788,57 +789,95 @@ const TableEntryModal = ({
   onChange: (value: string) => void;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
   onAdmin: () => void;
-}) => (
-  <div
-    data-table-entry-modal
-    className="fixed inset-0 z-50 grid place-items-center bg-[#2f2924]/45 p-4 backdrop-blur-sm"
-  >
-    <section
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="table-title"
-      className="w-full max-w-sm rounded-3xl border border-[#ded3c6] bg-[#faf6f0] p-6 shadow-2xl"
-    >
-      <button
-        type="button"
-        onClick={onAdmin}
-        disabled={pending}
-        className="text-xs font-semibold tracking-[0.2em] text-[#876a51]"
+}) => {
+  const viewportRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const layer = viewportRef.current;
+    if (!layer) return;
+
+    layer.querySelector('section')?.focus({ preventScroll: true });
+
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+
+    const syncViewport = () => {
+      layer.style.top = `${viewport.offsetTop}px`;
+      layer.style.height = `${viewport.height}px`;
+    };
+
+    syncViewport();
+    viewport.addEventListener('resize', syncViewport);
+    viewport.addEventListener('scroll', syncViewport);
+    return () => {
+      viewport.removeEventListener('resize', syncViewport);
+      viewport.removeEventListener('scroll', syncViewport);
+    };
+  }, []);
+
+  return (
+    <>
+      {/* 키보드가 보이는 영역을 줄여도 Safari 툴바 아래의 배경을 계속 가린다. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-50 min-h-lvh bg-[#2f2924]/45 backdrop-blur-sm"
+      />
+      <div
+        ref={viewportRef}
+        data-table-entry-modal
+        className="fixed inset-x-0 top-0 z-50 grid h-dvh grid-rows-[minmax(0,1fr)] place-items-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]"
       >
-        WELCOME
-      </button>
-      <h2 id="table-title" className="mt-2 text-2xl font-semibold">
-        테이블 번호를 알려주세요
-      </h2>
-      <p className="mt-2 text-sm leading-6 text-[#6b7280]">
-        테이블의 번호를 입력하면 바로 주문할 수 있어요.
-      </p>
-      <form onSubmit={onSubmit} className="mt-5">
-        <input
-          autoFocus
-          inputMode="numeric"
-          pattern="[0-9]*"
-          value={tableNumber}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder="예: 21"
-          aria-label="테이블 번호"
-          className="min-h-13 w-full rounded-xl border border-[#cdbca9] bg-white px-4 text-lg outline-none focus:border-[#876a51]"
-        />
-        {error ? (
-          <p role="alert" className="mt-3 rounded-lg bg-[#f8e8e5] px-3 py-2 text-sm text-[#963f38]">
-            {error}
-          </p>
-        ) : null}
-        <button
-          disabled={pending}
-          className="mt-4 min-h-12 w-full rounded-xl bg-[#2f2924] font-semibold text-white disabled:opacity-50"
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="table-title"
+          tabIndex={-1}
+          className="flex w-full max-w-sm flex-col gap-4 rounded-3xl border border-[#ded3c6] bg-[#faf6f0] p-5 shadow-2xl sm:p-6"
         >
-          {pending ? '입장하는 중…' : '메뉴판 입장'}
-        </button>
-      </form>
-    </section>
-  </div>
-);
+          <button
+            type="button"
+            onClick={onAdmin}
+            disabled={pending}
+            className="self-start text-xs font-semibold tracking-[0.2em] text-[#876a51]"
+          >
+            WELCOME
+          </button>
+          <div className="flex flex-col gap-2">
+            <h2 id="table-title" className="text-2xl font-semibold">
+              테이블 번호를 알려주세요
+            </h2>
+            <p className="text-sm leading-6 text-[#6b7280]">
+              테이블의 번호를 입력하면 바로 주문할 수 있어요.
+            </p>
+          </div>
+          <form onSubmit={onSubmit} className="flex flex-col gap-3">
+            <input
+              inputMode="numeric"
+              enterKeyHint="go"
+              pattern="[0-9]*"
+              value={tableNumber}
+              onChange={(event) => onChange(event.target.value)}
+              placeholder="예: 21"
+              aria-label="테이블 번호"
+              className="min-h-13 w-full rounded-xl border border-[#cdbca9] bg-white px-4 text-lg outline-none focus:border-[#876a51]"
+            />
+            {error ? (
+              <p role="alert" className="rounded-lg bg-[#f8e8e5] px-3 py-2 text-sm text-[#963f38]">
+                {error}
+              </p>
+            ) : null}
+            <button
+              disabled={pending}
+              className="min-h-12 w-full rounded-xl bg-[#2f2924] font-semibold text-white disabled:opacity-50"
+            >
+              {pending ? '입장하는 중…' : '메뉴판 입장'}
+            </button>
+          </form>
+        </section>
+      </div>
+    </>
+  );
+};
 
 const CartContent = ({
   cart,

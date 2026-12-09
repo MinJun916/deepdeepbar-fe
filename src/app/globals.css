@@ -132,6 +132,10 @@ dialog > section {
   padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
 }
 
+[data-table-entry-modal] > section {
+  max-height: 100%;
+}
+
 dialog {
   padding-top: max(1rem, env(safe-area-inset-top, 0px));
   padding-right: max(1rem, env(safe-area-inset-right, 0px));
