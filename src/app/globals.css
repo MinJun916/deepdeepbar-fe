@@ -117,6 +117,12 @@ body {
   }
 }
 
+html:has([data-table-entry-modal]),
+body:has([data-table-entry-modal]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 /* Contain sheet scroll; the menu document keeps browser pull-to-refresh. */
 [role='dialog'],
 dialog > section {
